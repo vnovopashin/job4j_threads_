@@ -1,11 +1,12 @@
 package ru.job4j.pools;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 public class RolColSum {
+
     public static class Sums {
         private int rowSum;
         private int colSum;
@@ -46,19 +47,17 @@ public class RolColSum {
 
     public static Sums[] asyncSum(int[][] matrix) throws ExecutionException, InterruptedException {
         Sums[] sums = new Sums[matrix.length];
-        Map<Integer, CompletableFuture<Sums>> futures = new HashMap<>();
+        List<CompletableFuture<Sums>> futures = new ArrayList<>(matrix.length);
         for (int i = 0; i < matrix.length; i++) {
-            Sums s = new Sums();
-            getTask(matrix, s, i);
-            futures.put(i, getTask(matrix, s, i));
+            futures.add(getTask(matrix, i));
         }
-        for (Integer key : futures.keySet()) {
-            sums[key] = futures.get(key).get();
+        for (int i = 0; i < matrix.length; i++) {
+            sums[i] = futures.get(i).get();
         }
         return sums;
     }
 
-    public static CompletableFuture<Sums> getTask(int[][] matrix, Sums sums, int index) {
+    private static CompletableFuture<Sums> getTask(int[][] matrix, int index) {
         return CompletableFuture.supplyAsync(() -> {
             int totalRowSum = 0;
             int totalColSum = 0;
@@ -66,8 +65,9 @@ public class RolColSum {
                 totalRowSum += matrix[index][i];
                 totalColSum += matrix[i][index];
             }
-            sums.setColSum(totalColSum);
+            Sums sums = new Sums();
             sums.setRowSum(totalRowSum);
+            sums.setColSum(totalColSum);
             return sums;
         });
     }
